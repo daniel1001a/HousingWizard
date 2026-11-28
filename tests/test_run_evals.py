@@ -51,7 +51,7 @@ class Sandbox(unittest.TestCase):
 class KeyTests(unittest.TestCase):
     def test_cache_key_is_stable(self):
         self.assertEqual(re_.cache_key('claude', None, CASE, True), re_.cache_key('claude', None, CASE, True))
-        self.assertNotEqual(re_.cache_key('claude', None, CASE, True), re_.cache_key('codex', None, CASE, True))
+        self.assertNotEqual(re_.cache_key('claude', None, CASE, True), re_.cache_key('fake', None, CASE, True))
         self.assertNotEqual(re_.cache_key('claude', None, CASE, True), re_.cache_key('claude', 'opus', CASE, True))
         self.assertNotEqual(re_.cache_key('claude', None, CASE, True), re_.cache_key('claude', None, CASE, False))
 

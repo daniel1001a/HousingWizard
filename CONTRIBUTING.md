@@ -35,4 +35,4 @@ python3 tools/check_skills.py
 python3 tools/check_freshness.py --structure-only
 ```
 
-If you changed behavior, add or update a case in `evals/evals.json`. If you changed a skill, run `python3 tools/run_evals.py --changed` (it uses your Claude Code or Codex subscription, not an API key) and commit the updated `evals/results/`.
+If you changed behavior, add or update a case in `evals/evals.json`. If you changed a skill, run `python3 tools/run_evals.py --agent claude --changed` (it uses your Claude Code subscription, not an API key) and commit the updated `evals/results/`.
