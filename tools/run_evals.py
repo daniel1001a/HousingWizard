@@ -4,16 +4,15 @@
   python3 tools/run_evals.py --agent claude --dry-run
   python3 tools/run_evals.py --agent claude --skill house-money
   python3 tools/run_evals.py --agent claude --baseline            # also run without skills (cached forever)
-  python3 tools/run_evals.py --agent codex --codex-bin codex-tech --changed
+  python3 tools/run_evals.py --agent claude --changed
 
 Each run happens in a fresh temp folder outside the repo. With skills, skills/* is
-copied into that folder's project skills directory (.claude/skills for Claude Code,
-.agents/skills for Codex). The baseline gets no copy, and for Claude Code also
---disable-slash-commands. A case with "fixtures": "<name>" also gets the files in
-evals/fixtures/<name>, on both sides. The agent may edit files in that folder and
-run python3, so it can use the skills' scripts (Claude Code --permission-mode
-acceptEdits with Bash(python3 *) allowed; Codex -s workspace-write). Any other
-command needs an approval nobody gives. Every file it adds or changes is appended
+copied into that folder's project skills directory (.claude/skills for Claude Code).
+The baseline gets no copy, and for Claude Code also --disable-slash-commands. A case
+with "fixtures": "<name>" also gets the files in evals/fixtures/<name>, on both sides.
+The agent may edit files in that folder and run python3, so it can use the skills'
+scripts (Claude Code --permission-mode acceptEdits with Bash(python3 *) allowed). Any
+other command needs an approval nobody gives. Every file it adds or changes is appended
 to the answer as a diff, so the grader sees what it wrote.
 
 Token saving: answers are cached in evals/.cache by a key over the agent, model,
@@ -259,7 +258,7 @@ def _run(cmd, cwd):
     try:
         r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=TIMEOUT, stdin=subprocess.DEVNULL)
     except FileNotFoundError:
-        raise AgentError('%s not found. Pass the binary with --claude-bin or --codex-bin '
+        raise AgentError('%s not found. Pass the binary with --claude-bin '
                          '(shell aliases are not visible here).' % cmd[0])
     except subprocess.TimeoutExpired:
         raise AgentError('%s timed out after %d s' % (cmd[0], TIMEOUT))
@@ -302,30 +301,6 @@ def claude_answer(a, case, with_skills):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def codex_answer(a, case, with_skills):
-    tmp = tempfile.mkdtemp(prefix='hw-eval-')
-    try:
-        before = _place_fixtures(case, tmp)
-        # Codex reads project skills from .agents/skills in the folder it runs in.
-        if with_skills:
-            _copy_skills(os.path.join(tmp, '.agents', 'skills'))
-        out = os.path.join(tmp, 'answer.txt')
-        cmd = [a.codex_bin, 'exec', '--skip-git-repo-check', '--ephemeral', '-s', 'workspace-write', '-C', tmp,
-               '-o', out]
-        if a.ignore_user_config:
-            cmd.append('--ignore-user-config')
-        if a.model:
-            cmd += ['-m', a.model]
-        _run(cmd + [case['prompt']], tmp)
-        if not os.path.isfile(out):
-            raise AgentError('codex wrote no answer file')
-        with open(out, encoding='utf-8') as fh:
-            answer = fh.read()
-        return answer + sandbox_changes(before, _snapshot(tmp, skip=('answer.txt',)))
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-
-
 def fake_answer(a, case, with_skills):
     return os.environ.get('HW_FAKE_ANSWER', FAKE_ANSWER)
 
@@ -336,14 +311,14 @@ def stub(name):
     return f
 
 
-ADAPTERS = {'claude': claude_answer, 'codex': codex_answer, 'fake': fake_answer,
+ADAPTERS = {'claude': claude_answer, 'fake': fake_answer,
             'gemini': stub('Gemini CLI'), 'cursor': stub('Cursor agent')}
 
 
 def agent_version(a):
     if a.agent == 'fake':
         return 'fake'
-    binary = {'claude': a.claude_bin, 'codex': a.codex_bin}.get(a.agent)
+    binary = {'claude': a.claude_bin}.get(a.agent)
     if not binary:
         return None
     try:
@@ -507,8 +482,6 @@ def parse(argv):
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--allow-api-key', action='store_true')
     ap.add_argument('--claude-bin', default='claude')
-    ap.add_argument('--codex-bin', default='codex')
-    ap.add_argument('--ignore-user-config', action='store_true', help='pass --ignore-user-config to codex exec')
     ap.add_argument('--evals', default=EVALS)
     a = ap.parse_args(argv)
     if a.refresh_baseline:
